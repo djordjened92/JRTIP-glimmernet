@@ -201,22 +201,6 @@ encoding with Transformer-based global reasoning.
 
 Models like DiRecNetV2~\cite{Shianios_2024} maximize accuracy but are too large, while models like TinyEmergencyNet~\cite{tinyemergencynet} or TakuNet~\cite{Rossi2025TakuNetAE} are efficient but still constrained by redundant or uniform processing.
 
-\subsection{Comparison with existing lightweight architectures}\label{subsec:comparison}
-
-Lightweight CNNs for aerial perception typically fall into two design patterns:
-\begin{itemize}
-    \item improving efficiency through depthwise separable convolutions, and
-    \item enlarging receptive fields using dilated or multi-branch kernels.
-\end{itemize}
-MobileNetV2~\cite{sandler2018mobilenetv2}, MobileNetV3~\cite{howard2019searching}, ShuffleNetV2~\cite{ma2018shufflenet}, MixNet~\cite{Tan2019MixConvMD} and EfficientNet~\cite{tan2019efficientnet} are examples of the first category, achieving low computational cost through inverted bottlenecks and pointwise channel expansion. However, these networks predominantly operate with a fixed receptive-field scale per layer, requiring increased depth or multi-branch structures to capture long-range context, which is costly for on-board UAV hardware.
-
-Dilation-based architectures tackle this limitation by enlarging receptive fields without increasing parameters, as in MixNet~\cite{Tan2019MixConvMD}, WaveMix~\cite{jeevan2024wavemixresourceefficientneuralnetwork}, and EmergencyNet~\cite{kyrkou2020emergencynet}, but they typically apply one dilation rate per layer, requiring multiple stacked blocks to capture diverse scales.
-
-In contrast, GlimmerNet departs from both families.
-Our \textit{GDBlock} applies multiple dilation rates simultaneously within a single depthwise operation, producing diverse receptive fields without adding parameters or MACs. Furthermore, the proposed \textit{Aggregator} performs cross-scale recombination using grouped $1 \times 1$ projections, reducing channel-mixing cost by a factor of $1/m$ while improving feature diversity.
-
-While prior models excel either in efficiency or contextual perception (dilated models, Transformer hybrids), GlimmerNet integrates both properties within a unified module, capturing multi-scale structure at depthwise cost and fusing it efficiently through grouped projection. The resulting architecture achieves a more favorable accuracy--efficiency balance compared to existing lightweight CNNs, validated experimentally in Section~\ref{sec:experiments}.
-
 %%=====================================================================
 \section{Methodology}\label{sec:method}
 
@@ -409,22 +393,6 @@ classes.
 %%=====================================================================
 \section{Experiments}\label{sec:experiments}
 
-\begin{table}[!tbp]
-\caption{AIDER~\cite{kyrkou2019deep} dataset distribution per class}\label{tab:AIDER}
-\begin{tabular}{@{}lccc@{}}
-\toprule
-Class & Train & Test & Total \\
-\midrule
-Collapsed Building & 365 & 146 & 511 \\
-Fire/Smoke & 373 & 148 & 521 \\
-Flood & 376 & 150 & 526 \\
-Traffic Accidents & 346 & 139 & 485 \\
-Normal & 2,850 & 1,540 & 4,390 \\
-\midrule
-Total per set & 4,310 & 2,123 & 6,433 \\
-\bottomrule
-\end{tabular}
-\end{table}
 
 \begin{table}[!tbp]
 \caption{AIDERv2~\cite{shianios2023benchmark} dataset distribution per class}\label{tab:AIDERv2}
@@ -516,8 +484,8 @@ into four emergency classes and one non-emergency (Normal) class.
 
 The same authors later expanded this dataset in their follow-up work, EmergencyNet~\cite{kyrkou2020emergencynet}.
 However, due to copyright restrictions, a significant number of images had to be excluded
-from the publicly available version. The resulting class distribution is presented in
-Table~\ref{tab:AIDER}. Notably, the emergency classes are heavily underrepresented in both
+from the publicly available version. The public version contains 6,433 images (4,310 for training and 2,123 for testing), of which
+4,390 belong to the Normal class, while each emergency class has only 485--526 images. Notably, the emergency classes are heavily underrepresented in both
 the training and testing subsets, especially when compared to the dominant Normal class.
 Additionally, this dataset does not include a dedicated validation set, which limits its
 utility for model selection and generalization evaluation.
@@ -596,12 +564,12 @@ To quantify the contribution of data augmentations, we trained a baseline model 
 
 In addition to the overall evaluation, we conducted a per-class performance analysis to better understand model behavior across different event types, reporting precision, recall, F1-score and the area under the receiver operating characteristic curve (AUC) (Table~\ref{tab:per_class_metrics}). The results reveal that the Earthquakes class consistently shows weaker performance across all metrics compared to Flood, Fire, and Normal images. This indicates that earthquake-related patterns are more challenging for the model to learn, likely due to higher intra-class variability or less distinctive visual cues. Consequently, future work should focus on a deeper examination of the Earthquakes class, its visual characteristics, data diversity, and potential ambiguities.
 
-\begin{figure*}[!tbp]
+\begin{figure}[!tbp]
 \centering
-\includegraphics[width=0.97\textwidth]{Fig4.png}% 2000 px wide: >=300 dpi at this width
+\includegraphics[width=\columnwidth]{Fig4.png}% 2000 px wide: ~600 dpi at column width
 \caption{Class activation maps of the last \textit{Stage}'s \textit{Aggregator} for image samples of the Fire class.
 Blue represents the lowest and red represents the highest values. Input images from the AIDERv2 dataset~\cite{aiderv2_dataset} (CC BY 4.0)}\label{fig:grad_cam}
-\end{figure*}
+\end{figure}
 
 \subsubsection{Performance on the AIDER dataset}\label{subsubsec:aider}
 
@@ -641,7 +609,7 @@ FP16 & yes & 0.346 & 0.435 & \textbf{0.247} \\
 \end{tabular}
 \end{table}
 
-Despite executing 2.1$\times$ more FLOPs, the merged GlimmerNet is the fastest model in every configuration (Table~\ref{tab:trt_latency}). With FP16 and CUDA graphs it processes an image in 0.247~ms (about 4,000 frames per second), 1.40$\times$ faster than TakuNet and 1.76$\times$ faster than its trained form; without CUDA graphs the speed-up over TakuNet is 1.43$\times$. A single kernel per block replaces the split, the $m$ group convolutions, the concatenation and the BN, so the intermediate tensors no longer travel through GPU memory. At batch size 1 the GPU is far from compute-bound, so the extra multiplications by zero cost little compared with the saved kernel launches and memory transfers. For the same reason, FP16 improves latency by at most 8\%. The advantage holds while latency is bound by kernel launches and memory transfers: with batch size 16 the GPU becomes compute-bound and the merged model only matches TakuNet (0.98--1.00$\times$).
+Despite executing 2.1$\times$ more FLOPs, the merged GlimmerNet is the fastest model in every configuration (Table~\ref{tab:trt_latency}). With FP16 and CUDA graphs it processes an image in 0.247~ms (about 4,000 frames per second), 1.40$\times$ faster than TakuNet and 1.76$\times$ faster than its trained form; without CUDA graphs the speed-up over TakuNet is 1.43$\times$. A single kernel per block replaces the split, the $m$ group convolutions, the concatenation and the BN, so the intermediate tensors no longer travel through GPU memory. At batch size 1 the GPU is far from compute-bound, so the extra multiplications by zero cost little compared with the saved kernel launches and memory transfers. For the same reason, FP16 improves latency by at most 8\%. The speed-up therefore stems from executing fewer and larger kernels, 20 instead of TakuNet's 25 owing to the smaller number of blocks, rather than from fewer arithmetic operations. It applies to per-frame inference at batch size 1, the relevant mode for on-board processing. In throughput-oriented batched inference the GPU becomes compute-bound and the extra multiplications by zero offset this advantage: with batch size 16 both models perform on par (0.98--1.00$\times$).
 
 \begin{table}[!tbp]
 \caption{Ablation study on Grouped Dilated Depthwise Convolutions and Aggregators. Both GlimmerNet modules improve accuracy at a small increase in model size}\label{tab:ablation_study}
@@ -707,26 +675,6 @@ Notably, even when fire and smoke are spatially separated, as seen in the right 
 GlimmerNet still activates in both regions. This suggests that the model also captures a more
 global representation, rather than relying solely on localized features.
 
-In another study, we perform a qualitative analysis of the feature representations
-learned across different groups in the \textit{GroupedDilatedDWConv} layer.
-We focus on the output of the last \textit{GDBlock} in \textit{Stage} 3, selected for its
-intermediate spatial resolution ($14 \times 14$), well-suited for visualization while
-still maintaining sufficient detail for interpretability. In Fig.~\ref{fig:feature_maps},
-we present feature maps for each of the four groups (columns in the feature map matrix), averaged across the channel dimension.
-Each row corresponds to one input image shown on the left.
-One of the most notable observations is that each group captures distinct activation patterns,
-indicating a lack of redundancy between them. This suggests that the groups specialize
-in extracting complementary information, validating our architectural choice of assigning
-different dilation rates to each group to encourage diverse receptive field learning.
-Even if two groups have the same dilation rate, like the two central groups in our case,
-their feature maps are distinctive.
-
-\begin{figure}[!tbp]
-\centering
-\includegraphics[width=\columnwidth]{Fig5.png}
-\caption{Feature maps per group of the last \textit{GroupedDilatedDWConv} block in \textit{Stage} 3, averaged along channels.
-Respective inputs for the Earthquake, Fire, Flood, and Normal classes are on the left side. Input images from the AIDERv2 dataset~\cite{aiderv2_dataset} (CC BY 4.0)}\label{fig:feature_maps}
-\end{figure}
 
 %%=====================================================================
 \section{Conclusion}\label{sec:conclusion}
