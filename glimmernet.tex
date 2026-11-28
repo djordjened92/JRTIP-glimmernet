@@ -24,7 +24,12 @@
 \usepackage{url}
 \usepackage[hidelinks]{hyperref}
 
-\graphicspath{{figures/}}
+% All source files (figures included) live in one flat directory, as
+% required for the journal's Editorial Manager LaTeX upload.
+
+% Print DOIs as full links (https://doi.org/...), as required by the
+% journal; the .bbl only \providecommand's \doi, so this definition wins.
+\newcommand{\doi}[1]{\url{https://doi.org/#1}}
 
 \hyphenation{light-weight Taku-Net Glimmer-Net Mobile-Net Emergency-Net Shuffle-Net Efficient-Net Di-Rec-Net avail-abil-ity GD-Blocks GD-Block}
 
@@ -65,7 +70,7 @@
 \maketitle
 
 \begin{abstract}
-Convolutional Neural Networks (CNNs) have proven highly effective for edge and mobile vision tasks due to their computational efficiency. While many recent works seek to enhance CNNs with global contextual understanding via self-attention-based Vision Transformers, these approaches often introduce significant computational overhead. In this work, we demonstrate that it is possible to retain strong global perception without relying on computationally expensive components. We present GlimmerNet, an ultra-lightweight convolutional network built on the principle of separating receptive field diversity from feature recombination. GlimmerNet introduces Grouped Dilated Depthwise Convolutions (GDBlocks), which partition channels into groups with distinct dilation rates, enabling multi-scale feature extraction at no additional parameter cost. To fuse these features efficiently, we design a novel Aggregator module that recombines cross-group representations using grouped pointwise convolution, significantly lowering parameter overhead. With just 31K parameters and 29\% fewer FLOPs than the most recent baseline, GlimmerNet achieves a new state-of-the-art weighted F1-score of 0.966 on the UAV-focused AIDERv2 dataset. These results establish a new accuracy--efficiency trade-off frontier for real-time emergency monitoring on resource-constrained UAV platforms. Our implementation is publicly available at \url{https://github.com/djordjened92/gdd-cnn}.
+Convolutional Neural Networks (CNNs) have proven highly effective for edge and mobile vision tasks due to their computational efficiency. While many recent works seek to enhance CNNs with global contextual understanding via self-attention-based Vision Transformers, these approaches often introduce significant computational overhead. In this work, we demonstrate that it is possible to retain strong global perception without relying on computationally expensive components. We present GlimmerNet, an ultra-lightweight convolutional network built on the principle of separating receptive field diversity from feature recombination. GlimmerNet introduces Grouped Dilated Depthwise Convolution blocks (GDBlocks), which partition channels into groups with distinct dilation rates, enabling multi-scale feature extraction at no additional parameter cost. To fuse these features efficiently, we design a novel Aggregator module that recombines cross-group representations using grouped pointwise convolution, significantly lowering parameter overhead. With just 31K parameters and 29\% fewer floating-point operations (FLOPs) than the most recent baseline, GlimmerNet achieves a new state-of-the-art weighted F1-score of 0.966 on the AIDERv2 dataset of aerial emergency imagery captured by unmanned aerial vehicles (UAVs). These results establish a new accuracy--efficiency trade-off frontier for real-time emergency monitoring on resource-constrained UAV platforms. Our implementation is publicly available at \url{https://github.com/djordjened92/gdd-cnn}.
 \keywords{Lightweight convolutional neural networks \and Dilated depthwise convolution \and Unmanned aerial vehicles \and Emergency monitoring \and Aerial image classification \and Edge inference}
 \end{abstract}
 
@@ -80,7 +85,7 @@ computational resources.
 
 This constraint has led to active research in developing efficient computer vision methods
 suitable for such environments. Specifically, battery-powered embedded systems push researchers
-to adapt dominant architectures like CNNs and Transformers~\cite{Vaswani2017AttentionIA} to
+to adapt dominant architectures like convolutional neural networks (CNNs) and Transformers~\cite{Vaswani2017AttentionIA} to
 operate with fewer parameters while retaining high performance.
 Key challenges in this field are identifying the minimum
 model size and computational load needed for specific tasks.
@@ -111,10 +116,10 @@ Our contributions go beyond conventional lightweight CNNs by decoupling receptiv
 \begin{enumerate}
     \item \textbf{A new architectural principle for resource-bounded UAV perception.}
     Unlike MobileNet~\cite{howard2017mobilenets}, MixNet-S~\cite{Tan2019MixConvMD}, and TakuNet~\cite{Rossi2025TakuNetAE}, which expand receptive fields mainly by depth or width increase, we introduce a dual-path design that separates receptive field diversity from feature recombination. This enables multi-scale perception within a single block, making GlimmerNet particularly suitable for on-board UAV inference where FLOPs and memory are constrained.
-    \item \textbf{Grouped Dilated Depthwise Convolutions (GDBlocks) for multi-scale context at constant cost.} We propose a convolutional unit that assigns distinct dilation rates to grouped depthwise kernels, producing $m$ simultaneous receptive field scales without additional parameters or MACs.
+    \item \textbf{Grouped Dilated Depthwise Convolution blocks (GDBlocks) for multi-scale context at constant cost.} We propose a convolutional unit that assigns distinct dilation rates to grouped depthwise kernels, producing $m$ simultaneous receptive field scales without additional parameters or multiply-accumulate operations (MACs).
     In contrast to previous dilation-based models, GDBlocks achieve multi-scale coverage inside one operation.
     \item \textbf{Efficient Aggregator for feature fusion.} We propose a lightweight Aggregator module that reorganizes and fuses multi-scale features using grouped pointwise convolutions, achieving low-cost cross-group interaction compared to dense fusion in prior works.
-    \item \textbf{Improved accuracy--efficiency trade-off.}\emergencystretch=4em Through the synergy of GDBlocks and the Aggregator, GlimmerNet achieves \textbf{16.6\%} fewer parameters and \textbf{29\%} fewer FLOPs than TakuNet~\cite{Rossi2025TakuNetAE}, while delivering superior classification accuracy on AIDERv2~\cite{shianios2023benchmark}.
+    \item \textbf{Improved accuracy--efficiency trade-off.}\emergencystretch=4em Through the synergy of GDBlocks and the Aggregator, GlimmerNet achieves \textbf{16.6\%} fewer parameters and \textbf{29\%} fewer floating-point operations (FLOPs) than TakuNet~\cite{Rossi2025TakuNetAE}, while delivering superior classification accuracy on AIDERv2~\cite{shianios2023benchmark}.
 \end{enumerate}
 This demonstrates that \textbf{receptive field diversity and lightweight feature fusion can outperform conventional block stacking}, advancing the design of compact CNNs for embedded intelligence.
 
@@ -223,9 +228,9 @@ classification \textit{Head}~\cite{Rossi2025TakuNetAE} that produces the output 
 
 \begin{figure}[!tbp]
 \centering
-\includegraphics[width=\columnwidth,height=0.82\textheight,keepaspectratio]{glimmernet_architecture.pdf}
+\includegraphics[width=\columnwidth,height=0.82\textheight,keepaspectratio]{Fig1.pdf}
 \caption{GlimmerNet: the initial \textit{Stem} block reduces spatial dimensions, four \textit{Stage} blocks extract
-representations efficiently, and the \textit{Refiner} and \textit{Head} align features and perform classification.}\label{fig:glimmer-arch}
+representations efficiently, and the \textit{Refiner} and \textit{Head} align features and perform classification}\label{fig:glimmer-arch}
 \end{figure}
 
 \subsection{Stem}\label{subsec:stem}
@@ -244,7 +249,7 @@ by a lightweight depthwise convolution, which maintains spatial processing
 with minimal additional parameters.
 
 Each convolutional layer in the \textit{Stem}~\cite{Rossi2025TakuNetAE} block is
-followed by standard operations, including Batch Normalization~\cite{Ioffe2015BatchNA} and ReLU6 activation,
+followed by standard operations, including Batch Normalization (BN)~\cite{Ioffe2015BatchNA} and ReLU6 activation,
 to ensure stable training and non-linearity.
 
 \subsection{Stage}\label{subsec:stage}
@@ -292,10 +297,10 @@ increasing the number of parameters.
 
 \begin{figure}[!tbp]
 \centering
-\includegraphics[width=\columnwidth]{grouped_dilated_dwconv.pdf}
+\includegraphics[width=\columnwidth]{Fig2.pdf}
 \caption{\textbf{GroupedDilatedDWConv}: the grouped dilated depthwise convolution. $k$ -- kernel size,
 $g$ -- group size, $d$ -- dilation level. Each group has $c$ filters. The input
-tensor has shape $(h, w, m \cdot c)$, where $m$ is the number of groups.}\label{fig:gdd-block}
+tensor has shape $(h, w, m \cdot c)$, where $m$ is the number of groups}\label{fig:gdd-block}
 \end{figure}
 
 Inspired by this, we apply grouped convolutions to separate subsets of input features.
@@ -319,6 +324,7 @@ $i$-th group is:
     Y^i = BN\bigl(ReLU6(DWConv(X^i, d_i))\bigr), \quad i \in [1, m].
     \label{eq:gddwc}
 \end{equation}
+where $DWConv(\cdot, d_i)$ denotes a depthwise convolution with dilation rate $d_i$.
 As a result, each group of $c$ channels within the \textit{Stage}
 is consistently processed with the same dilation rate across all \textit{GDBlocks}.
 This design allows each of the $m$ groups to specialize in capturing features at a specific
@@ -346,10 +352,10 @@ features extracted using all $m$ distinct receptive field sizes, one from each o
 
 \begin{figure}[!tbp]
 \centering
-\includegraphics[width=\columnwidth]{feature_maps_recomb.pdf}
+\includegraphics[width=\columnwidth]{Fig3.pdf}
 \caption{\textbf{FeatureMapsRecomb}: feature maps from the same index inside
 each of the $m$ input groups form a new group. Therefore, there are $c$ output
-groups with $m$ feature maps in each.}\label{fig:fm-recomb}
+groups with $m$ feature maps in each}\label{fig:fm-recomb}
 \end{figure}
 
 Following a design similar to the TakuNet~\cite{Rossi2025TakuNetAE} \textit{Stage}, we enhance the aggregated features
@@ -375,10 +381,10 @@ To ensure the GDBlock remains computationally efficient for real-time UAV deploy
     Larger $m$ increases receptive field diversity but reduces cross-channel interaction. Consequently, we selected $m=4$ as an optimal compromise for the specific application of emergency response.
 
     \item \textbf{Dilation schedule $\{d_1, \dots, d_m\}$.}
-    Dilation increases receptive field without adding parameters or FLOPs, enabling multi-scale perception at constant cost. We assign increasing dilation across groups, $d=\{1,2,2,3\}$, ensuring each block captures short-, medium- and long-range context in a single pass. A kernel of size 3 with dilation 3 covers a spatial range of $7\times7$. Since the final \textit{Stage}'s input is spatially downsampled to $7\times7$, we limited the maximal value for dilation to 3. The ablation in Table~\ref{tab:ablation_study} confirms that dilated grouping improves F1 from 0.928 to 0.936 even without the \textit{Aggregator}.
+    Dilation increases receptive field without adding parameters or FLOPs, enabling multi-scale perception at constant cost. We assign increasing dilation across groups, $d=\{1,2,2,3\}$, ensuring each block captures short-, medium- and long-range context in a single pass. A kernel of size 3 with dilation 3 covers a spatial range of $7\times7$. Since the final \textit{Stage}'s input is spatially downsampled to $7\times7$, we limited the maximal value for dilation to 3. The ablation in Sect.~\ref{subsubsec:ablation_modules} confirms that dilated grouping improves F1 from 0.928 to 0.933 even without the \textit{Aggregator}.
 
     \item \textbf{Depth vs.\ stage width strategy.}
-    Instead of stacking many depthwise layers (as in TakuNet~\cite{Rossi2025TakuNetAE}), \textit{GDBlocks} reduce per-stage depth while expanding receptive field coverage, improving accuracy while lowering FLOPs. Table~\ref{tab:stage_size_study} shows that reducing depth only minimally impacts accuracy, enabling structural efficiency scaling.
+    Instead of stacking many depthwise layers (as in TakuNet~\cite{Rossi2025TakuNetAE}), \textit{GDBlocks} reduce per-stage depth while expanding receptive field coverage, improving accuracy while lowering FLOPs. The ablation in Sect.~\ref{subsubsec:num_gdblocks} shows that reducing depth only minimally impacts accuracy, enabling structural efficiency scaling.
 \end{itemize}
 
 \subsection{Downsampler}\label{subsec:downsampler}
@@ -437,7 +443,7 @@ Total & 13,399 & 1,670 & 1,654 & 16,723 \\
 \end{table}
 
 \begin{table*}[!tbp]
-\caption{Comparison of model number of parameters, memory size, F1-score and FLOPs on the AIDERv2~\cite{shianios2023benchmark} test set}\label{tab:AIDERv2_results}
+\caption{Comparison of model number of parameters, memory size, F1-score and FLOPs on the AIDERv2~\cite{shianios2023benchmark} test set. Baseline results are taken from~\cite{Rossi2025TakuNetAE}; TakuNet results were reproduced in this work}\label{tab:AIDERv2_results}
 \begin{tabular}{@{}lcccc@{}}
 \toprule
 Model & Parameters $\downarrow$ & Model size (MB) $\downarrow$ & F1-score $\uparrow$ & FLOPs $\downarrow$ \\
@@ -535,7 +541,7 @@ Normal      & 0.963 & 0.975 & 0.969 & 0.998 \\
 \end{table}
 
 \begin{table*}[!tbp]
-\caption{Comparison of model number of parameters, memory size, F1-score and FLOPs on the AIDER~\cite{kyrkou2019deep} test set}\label{tab:AIDER_results}
+\caption{Comparison of model number of parameters, memory size, F1-score and FLOPs on the AIDER~\cite{kyrkou2019deep} test set. Baseline results are taken from~\cite{Rossi2025TakuNetAE}}\label{tab:AIDER_results}
 \begin{tabular}{@{}lcccc@{}}
 \toprule
 Model & Parameters $\downarrow$ & Model size (MB) $\downarrow$ & F1-score $\uparrow$ & FLOPs $\downarrow$ \\
@@ -565,7 +571,7 @@ in the dataset, the most appropriate performance metric is the weighted F1-score
 which is widely adopted in works applied to the AIDER family of datasets, such as DiRecNetV2~\cite{Shianios_2024},
 EmergencyNet~\cite{kyrkou2020emergencynet}, TinyEmergencyNet~\cite{tinyemergencynet}
 and TakuNet~\cite{Rossi2025TakuNetAE}. Model size is assessed using multiple criteria,
-including the number of parameters, memory footprint (MB), and FLOPs (floating-point operations).
+including the number of parameters, memory footprint (MB), and FLOPs.
 
 \subsubsection{Performance on the AIDERv2 dataset}\label{subsubsec:aiderv2}
 
@@ -577,8 +583,8 @@ the TorchVision library, except EmergencyNet~\cite{kyrkou2020emergencynet} and T
 which the authors of TakuNet~\cite{Rossi2025TakuNetAE} reimplemented due to the absence of official code.
 For a fair comparison, all models are trained for 300 epochs with a batch size of 64.
 The input size for all models on AIDERv2~\cite{shianios2023benchmark} is $224 \times 224$.
-The TakuNet~\cite{Rossi2025TakuNetAE} authors report results for $FP=16$ precision alongside the default
-$FP=32$, since one of their contributions is $FP$ optimization without a drop in accuracy.
+The TakuNet~\cite{Rossi2025TakuNetAE} authors report results for 16-bit floating-point ($FP=16$) precision alongside the default
+32-bit ($FP=32$), since one of their contributions is $FP$ optimization without a drop in accuracy.
 The experiments are performed using a GeForce RTX 3090 GPU and an Intel i9-9900K CPU.
 
 TakuNet~\cite{Rossi2025TakuNetAE} is a recent architecture that demonstrated a significant reduction
@@ -588,13 +594,13 @@ further improves on this by achieving a \textbf{16.66\% reduction in parameters}
 
 To quantify the contribution of data augmentations, we trained a baseline model without any augmentation, which achieved an F1-score of 0.945.
 
-In addition to the overall evaluation, we conducted a per-class performance analysis to better understand model behavior across different event types (Table~\ref{tab:per_class_metrics}). The results reveal that the Earthquakes class consistently shows weaker performance across all metrics compared to Flood, Fire, and Normal images. This indicates that earthquake-related patterns are more challenging for the model to learn, likely due to higher intra-class variability or less distinctive visual cues. Consequently, future work should focus on a deeper examination of the Earthquakes class, its visual characteristics, data diversity, and potential ambiguities.
+In addition to the overall evaluation, we conducted a per-class performance analysis to better understand model behavior across different event types, reporting precision, recall, F1-score and the area under the receiver operating characteristic curve (AUC) (Table~\ref{tab:per_class_metrics}). The results reveal that the Earthquakes class consistently shows weaker performance across all metrics compared to Flood, Fire, and Normal images. This indicates that earthquake-related patterns are more challenging for the model to learn, likely due to higher intra-class variability or less distinctive visual cues. Consequently, future work should focus on a deeper examination of the Earthquakes class, its visual characteristics, data diversity, and potential ambiguities.
 
 \begin{figure*}[!tbp]
 \centering
-\includegraphics[width=\textwidth]{cam_fire_class.png}
+\includegraphics[width=0.97\textwidth]{Fig4.png}% 2000 px wide: >=300 dpi at this width
 \caption{Class activation maps of the last \textit{Stage}'s \textit{Aggregator} for image samples of the Fire class.
-Blue represents the lowest and red represents the highest values.}\label{fig:grad_cam}
+Blue represents the lowest and red represents the highest values. Input images from the AIDERv2 dataset~\cite{aiderv2_dataset} (CC BY 4.0)}\label{fig:grad_cam}
 \end{figure*}
 
 \subsubsection{Performance on the AIDER dataset}\label{subsubsec:aider}
@@ -683,9 +689,9 @@ their feature maps are distinctive.
 
 \begin{figure}[!tbp]
 \centering
-\includegraphics[width=\columnwidth]{feature_maps_per_group.png}
+\includegraphics[width=\columnwidth]{Fig5.png}
 \caption{Feature maps per group of the last \textit{GroupedDilatedDWConv} block in \textit{Stage} 3, averaged along channels.
-Respective inputs for the Earthquake, Fire, Flood, and Normal classes are on the left side.}\label{fig:feature_maps}
+Respective inputs for the Earthquake, Fire, Flood, and Normal classes are on the left side. Input images from the AIDERv2 dataset~\cite{aiderv2_dataset} (CC BY 4.0)}\label{fig:feature_maps}
 \end{figure}
 
 %%=====================================================================
@@ -708,21 +714,21 @@ AIDERv2~\cite{shianios2023benchmark} dataset.
 
 \subsection{Future work}\label{subsec:future}
 
-While GlimmerNet demonstrates strong performance for single-sensor RGB aerial imagery, several extensions are anticipated to further improve robustness and deployment readiness in real-world UAV missions. A natural next direction is to extend the architecture toward multi-sensor fusion, incorporating thermal, NIR, or SAR modalities alongside RGB. The \textit{GroupedDilatedDWConv} formulation is inherently compatible with modality-partitioned feature extraction, where each sensor can be assigned its own grouped dilation pathway and later merged using a cross-modal \textit{Aggregator}. This enables scene understanding even under degraded visibility (nighttime, smoke, fog), where RGB input alone is insufficient.
+While GlimmerNet demonstrates strong performance for single-sensor RGB aerial imagery, several extensions are anticipated to further improve robustness and deployment readiness in real-world UAV missions. A natural next direction is to extend the architecture toward multi-sensor fusion, incorporating thermal, near-infrared (NIR), or synthetic aperture radar (SAR) modalities alongside RGB. The \textit{GroupedDilatedDWConv} formulation is inherently compatible with modality-partitioned feature extraction, where each sensor can be assigned its own grouped dilation pathway and later merged using a cross-modal \textit{Aggregator}. This enables scene understanding even under degraded visibility (nighttime, smoke, fog), where RGB input alone is insufficient.
 
 A second direction focuses on hardware-efficient deployment. Future work includes quantization-aware training, structured pruning of redundant dilation groups, and mixed-precision execution optimized for Jetson-class UAV boards. Benchmarking inference on embedded platforms will allow us to evaluate energy consumption and operational endurance, critical factors for real-time aerial monitoring.
 
-A current limitation is that deep learning frameworks do not natively support \textbf{heterogeneous dilation configurations inside grouped depthwise convolutions}. As a result, the proposed \textit{GroupedDilatedDWConv} block is implemented in Python/PyTorch rather than as a low-level CUDA/C++ kernel. The absence of a highly optimized backend restricts real-time inference evaluation, and therefore latency benchmarking and kernel-level optimization remain a key focus of future work. An efficient implementation will allow FPS-level UAV testing, enabling fair runtime comparisons against other lightweight architectures.
+A current limitation is that deep learning frameworks do not natively support \textbf{heterogeneous dilation configurations inside grouped depthwise convolutions}. As a result, the proposed \textit{GroupedDilatedDWConv} block is implemented in Python/PyTorch rather than as a low-level CUDA/C++ kernel. The absence of a highly optimized backend restricts real-time inference evaluation, and therefore latency benchmarking and kernel-level optimization remain a key focus of future work. An efficient implementation will allow frames-per-second (FPS)-level UAV testing, enabling fair runtime comparisons against other lightweight architectures.
 
 %%=====================================================================
-\section*{Declarations}
+\section*{Statements and Declarations}
 
 \begin{itemize}\raggedright
 \item \textbf{Funding:} Predrag Tadi{\'c} received funding from the taxpayers of the Republic of Serbia, through the Ministry of Science, Technological Development and Innovation, under contract number 451-03-34/2026-03/200103.
-\item \textbf{Conflict of interest:} The authors have no competing interests to declare that are relevant to the content of this article.
+\item \textbf{Competing interests:} The authors have no competing interests to declare that are relevant to the content of this article.
 \item \textbf{Ethics approval and consent to participate:} Not applicable.
 \item \textbf{Consent for publication:} Not applicable.
-\item \textbf{Data availability:} The AIDER~\cite{kyrkou2019deep} and AIDERv2~\cite{shianios2023benchmark} datasets analysed in this study are publicly available from their original authors.
+\item \textbf{Data availability:} The datasets analysed in this study are publicly available under the CC BY 4.0 licence: AIDER~\cite{kyrkou2019deep} at \url{https://doi.org/10.5281/zenodo.3888300}~\cite{aider_dataset} and AIDERv2~\cite{shianios2023benchmark} at \url{https://doi.org/10.5281/zenodo.10891054}~\cite{aiderv2_dataset}. No new data were generated.
 \item \textbf{Materials availability:} Not applicable.
 \item \textbf{Code availability:} The source code of GlimmerNet is publicly available at \url{https://github.com/djordjened92/gdd-cnn}.
 \item \textbf{Author contributions:} {\DJ}.N.: conceptualization, methodology, software, experiments, writing -- original draft. P.T.: supervision, methodology, writing -- review and editing.
