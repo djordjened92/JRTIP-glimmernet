@@ -70,7 +70,7 @@
 \maketitle
 
 \begin{abstract}
-Convolutional Neural Networks (CNNs) have proven highly effective for edge and mobile vision tasks due to their computational efficiency. While many recent works seek to enhance CNNs with global contextual understanding via self-attention-based Vision Transformers, these approaches often introduce significant computational overhead. In this work, we demonstrate that it is possible to retain strong global perception without relying on computationally expensive components. We present GlimmerNet, an ultra-lightweight convolutional network built on the principle of separating receptive field diversity from feature recombination. GlimmerNet introduces Grouped Dilated Depthwise Convolution blocks (GDBlocks), which partition channels into groups with distinct dilation rates, enabling multi-scale feature extraction at no additional parameter cost. To fuse these features efficiently, we design a novel Aggregator module that recombines cross-group representations using grouped pointwise convolution, significantly lowering parameter overhead. With just 31K parameters and 29\% fewer floating-point operations (FLOPs) than the most recent baseline, GlimmerNet achieves a new state-of-the-art weighted F1-score of 0.966 on the AIDERv2 dataset of aerial emergency imagery captured by unmanned aerial vehicles (UAVs). These results establish a new accuracy--efficiency trade-off frontier for real-time emergency monitoring on resource-constrained UAV platforms. Our implementation is publicly available at \url{https://github.com/djordjened92/gdd-cnn}.
+Convolutional Neural Networks (CNNs) have proven highly effective for edge and mobile vision tasks due to their computational efficiency. While many recent works seek to enhance CNNs with global contextual understanding via self-attention-based Vision Transformers, these approaches often introduce significant computational overhead. In this work, we demonstrate that it is possible to retain strong global perception without relying on computationally expensive components. We present GlimmerNet, an ultra-lightweight convolutional network built on the principle of separating receptive field diversity from feature recombination. GlimmerNet introduces Grouped Dilated Depthwise Convolution blocks (GDBlocks), which partition channels into groups with distinct dilation rates, enabling multi-scale feature extraction at no additional parameter cost. To fuse these features efficiently, we design a novel Aggregator module that recombines cross-group representations using grouped pointwise convolution, significantly lowering parameter overhead. With just 31K parameters, 17\% fewer than the most recent baseline at a matched computational cost of about 30M floating-point operations (FLOPs), GlimmerNet achieves a new state-of-the-art weighted F1-score of 0.966 on the AIDERv2 dataset of aerial emergency imagery captured by unmanned aerial vehicles (UAVs). A lossless deployment-time reparameterization that folds the grouped dilated branches into a single depthwise kernel further reduces TensorRT inference latency to 0.25~ms per image, 1.4$\times$ faster than the baseline. These results establish a new accuracy--efficiency trade-off frontier for real-time emergency monitoring on resource-constrained UAV platforms. Our implementation is publicly available at \url{https://github.com/djordjened92/gdd-cnn}.
 \keywords{Lightweight convolutional neural networks \and Dilated depthwise convolution \and Unmanned aerial vehicles \and Emergency monitoring \and Aerial image classification \and Edge inference}
 \end{abstract}
 
@@ -119,7 +119,7 @@ Our contributions go beyond conventional lightweight CNNs by decoupling receptiv
     \item \textbf{Grouped Dilated Depthwise Convolution blocks (GDBlocks) for multi-scale context at constant cost.} We propose a convolutional unit that assigns distinct dilation rates to grouped depthwise kernels, producing $m$ simultaneous receptive field scales without additional parameters or multiply-accumulate operations (MACs).
     In contrast to previous dilation-based models, GDBlocks achieve multi-scale coverage inside one operation.
     \item \textbf{Efficient Aggregator for feature fusion.} We propose a lightweight Aggregator module that reorganizes and fuses multi-scale features using grouped pointwise convolutions, achieving low-cost cross-group interaction compared to dense fusion in prior works.
-    \item \textbf{Improved accuracy--efficiency trade-off.}\emergencystretch=4em Through the synergy of GDBlocks and the Aggregator, GlimmerNet achieves \textbf{16.6\%} fewer parameters and \textbf{29\%} fewer floating-point operations (FLOPs) than TakuNet~\cite{Rossi2025TakuNetAE}, while delivering superior classification accuracy on AIDERv2~\cite{shianios2023benchmark}.
+    \item \textbf{Improved accuracy--efficiency trade-off.}\emergencystretch=4em Through the synergy of GDBlocks and the Aggregator, GlimmerNet achieves \textbf{16.6\%} fewer parameters than TakuNet~\cite{Rossi2025TakuNetAE} at an approximately matched number of floating-point operations (FLOPs; 30.44M vs.\ 31.38M), while delivering superior classification accuracy on AIDERv2~\cite{shianios2023benchmark}. With a lossless reparameterization of the \textit{GDBlocks} for deployment, it also runs 1.4$\times$ faster than TakuNet under TensorRT at batch size~1.
 \end{enumerate}
 This demonstrates that \textbf{receptive field diversity and lightweight feature fusion can outperform conventional block stacking}, advancing the design of compact CNNs for embedded intelligence.
 
@@ -321,7 +321,7 @@ at no additional computational cost.
 The \textit{GDBlock} applies depthwise convolutions over $m$ channel groups, each executed with a different dilation rate. Let the input tensor be $X \in \mathbb{R}^{h \times w \times C}$, divided into $m$ groups of size $c = C/m$. For the $i$-th group, we assign dilation $d_i$, enabling each group to extract features with a distinct receptive field without increasing kernel size or FLOPs. Formally, the output feature map of the
 $i$-th group is:
 \begin{equation}
-    Y^i = BN\bigl(ReLU6(DWConv(X^i, d_i))\bigr), \quad i \in [1, m].
+    Y^i = ReLU6\bigl(BN(DWConv(X^i, d_i))\bigr), \quad i \in [1, m].
     \label{eq:gddwc}
 \end{equation}
 where $DWConv(\cdot, d_i)$ denotes a depthwise convolution with dilation rate $d_i$.
@@ -384,7 +384,7 @@ To ensure the GDBlock remains computationally efficient for real-time UAV deploy
     Dilation increases receptive field without adding parameters or FLOPs, enabling multi-scale perception at constant cost. We assign increasing dilation across groups, $d=\{1,2,2,3\}$, ensuring each block captures short-, medium- and long-range context in a single pass. A kernel of size 3 with dilation 3 covers a spatial range of $7\times7$. Since the final \textit{Stage}'s input is spatially downsampled to $7\times7$, we limited the maximal value for dilation to 3. The ablation in Sect.~\ref{subsubsec:ablation_modules} confirms that dilated grouping improves F1 from 0.928 to 0.933 even without the \textit{Aggregator}.
 
     \item \textbf{Depth vs.\ stage width strategy.}
-    Instead of stacking many depthwise layers (as in TakuNet~\cite{Rossi2025TakuNetAE}), \textit{GDBlocks} reduce per-stage depth while expanding receptive field coverage, improving accuracy while lowering FLOPs. The ablation in Sect.~\ref{subsubsec:num_gdblocks} shows that reducing depth only minimally impacts accuracy, enabling structural efficiency scaling.
+    Instead of stacking many depthwise layers (as in TakuNet~\cite{Rossi2025TakuNetAE}), \textit{GDBlocks} reduce per-stage depth while expanding receptive field coverage, improving accuracy and reducing the number of parameters while keeping the FLOP count on par with TakuNet. The ablation in Sect.~\ref{subsubsec:num_gdblocks} shows that reducing depth only minimally impacts accuracy, enabling structural efficiency scaling.
 \end{itemize}
 
 \subsection{Downsampler}\label{subsec:downsampler}
@@ -469,7 +469,7 @@ TinyEmergencyNet~\cite{tinyemergencynet} & 39,075 & 0.16 & 0.928 & 31.57M \\
 TakuNet$_{\text{FP}=16}$~\cite{Rossi2025TakuNetAE} & 37,444 & 0.15 & 0.958 & 31.38M \\
 TakuNet$_{\text{FP}=32}$~\cite{Rossi2025TakuNetAE} & 37,444 & 0.15 & 0.954 & 31.38M \\
 \midrule
-GlimmerNet (ours) & \textbf{31,204} & \textbf{0.12} & \textbf{0.966} & \textbf{22.26M} \\
+GlimmerNet (ours) & \textbf{31,204} & \textbf{0.12} & \textbf{0.966} & \textbf{30.44M} \\
 \bottomrule
 \end{tabular}
 \end{table*}
@@ -556,9 +556,9 @@ ShuffleNet~\cite{ma2018shufflenet} & 1,258,729 & 5.03 & 0.908 & 176.82M \\
 EmergencyNet~\cite{kyrkou2020emergencynet} & 90,963 & 0.360 & 0.936 & 77.34M \\
 TinyEmergencyNet~\cite{tinyemergencynet} & 39,334 & 0.160 & 0.895 & 36.30M \\
 TakuNet$_{\text{FP}=16}$~\cite{Rossi2025TakuNetAE} & 37,685 & 0.15 & 0.943 & 35.93M \\
-TakuNet$_{\text{FP}=32}$~\cite{Rossi2025TakuNetAE} & 37,685 & 0.15 & 0.938 & 31.38M \\
+TakuNet$_{\text{FP}=32}$~\cite{Rossi2025TakuNetAE} & 37,685 & 0.15 & 0.938 & 35.93M \\
 \midrule
-GlimmerNet (ours) & \textbf{29,525} & \textbf{0.12} & 0.942 & \textbf{25.45M} \\
+GlimmerNet (ours) & \textbf{29,525} & \textbf{0.12} & 0.942 & \textbf{34.48M} \\
 \bottomrule
 \end{tabular}
 \end{table*}
@@ -571,7 +571,7 @@ in the dataset, the most appropriate performance metric is the weighted F1-score
 which is widely adopted in works applied to the AIDER family of datasets, such as DiRecNetV2~\cite{Shianios_2024},
 EmergencyNet~\cite{kyrkou2020emergencynet}, TinyEmergencyNet~\cite{tinyemergencynet}
 and TakuNet~\cite{Rossi2025TakuNetAE}. Model size is assessed using multiple criteria,
-including the number of parameters, memory footprint (MB), and FLOPs.
+including the number of parameters, memory footprint (MB), and FLOPs. FLOPs are counted with the fvcore library at the respective input resolution, as for TakuNet~\cite{Rossi2025TakuNetAE}; following its convention, one fused multiply--accumulate is counted as a single operation. Because fvcore ignores convolutions declared with implicit \texttt{same} padding, all dilated convolutions are counted with explicit, numerically equivalent padding.
 
 \subsubsection{Performance on the AIDERv2 dataset}\label{subsubsec:aiderv2}
 
@@ -589,8 +589,8 @@ The experiments are performed using a GeForce RTX 3090 GPU and an Intel i9-9900K
 
 TakuNet~\cite{Rossi2025TakuNetAE} is a recent architecture that demonstrated a significant reduction
 in computational cost while maintaining near state-of-the-art accuracy. Our proposed model, \textbf{GlimmerNet},
-further improves on this by achieving a \textbf{16.66\% reduction in parameters} and
-\textbf{29\% fewer FLOPs}, while also delivering the \textbf{highest F1-score of 0.966}.
+further improves on this by achieving a \textbf{16.66\% reduction in parameters} at an
+\textbf{approximately matched computational cost} (30.44M vs.\ 31.38M FLOPs, 3\% fewer), while also delivering the \textbf{highest F1-score of 0.966}.
 
 To quantify the contribution of data augmentations, we trained a baseline model without any augmentation, which achieved an F1-score of 0.945.
 
@@ -607,18 +607,52 @@ Blue represents the lowest and red represents the highest values. Input images f
 
 To ensure a fair comparison with previous UAV-oriented methods, we also evaluate GlimmerNet on the original AIDER~\cite{kyrkou2019deep} dataset. Results are presented in Table~\ref{tab:AIDER_results}. The training setup is identical to the main experiment. The number of blocks per stage is [4, 4, 3, 1] and the input resolution is $240 \times 240$.
 
-The network achieves an F1-score of 0.942, close to the best reported performance of TakuNet~\cite{Rossi2025TakuNetAE} while requiring only 29.5K parameters and 29\% fewer FLOPs. This confirms that GlimmerNet's efficiency gains are not limited to the improved AIDERv2~\cite{shianios2023benchmark} dataset, but extend to earlier benchmarks as well.
+The network achieves an F1-score of 0.942, close to the best reported performance of TakuNet~\cite{Rossi2025TakuNetAE} while requiring only 29.5K parameters (21.7\% fewer) at a comparable computational cost (34.48M vs.\ 35.93M FLOPs). This confirms that GlimmerNet's efficiency gains are not limited to the improved AIDERv2~\cite{shianios2023benchmark} dataset, but extend to earlier benchmarks as well.
+
+\subsection{Inference latency with TensorRT}\label{subsec:latency}
+
+FLOPs and parameter counts are only proxies for inference speed. We therefore measured the latency of TakuNet~\cite{Rossi2025TakuNetAE} and GlimmerNet with an identical deployment pipeline: each trained model is exported to ONNX (opset 17) and compiled into a TensorRT 10.2 engine with \texttt{trtexec} in FP32 and FP16 precision on the GeForce RTX 3090 GPU. We use batch size 1 and a $224 \times 224$ input, which corresponds to frame-by-frame processing on board a UAV. Each engine is warmed up for 2~s and then timed for 10~s. Table~\ref{tab:trt_latency} reports the median GPU compute time per image; the 99th percentile stayed within 1\% of the median in all cases, and host--device copies add about 0.05~ms per image for every model. Each configuration is measured with and without CUDA graphs. In the default execution, the host launches the kernels of all fused layers one by one for every image. With CUDA graphs, the whole launch sequence is captured once and replayed with a single call, which removes most of the per-kernel launch overhead and the idle gaps between kernels.
+
+In its trained form, GlimmerNet is about 20\% slower than TakuNet, although both require almost the same number of FLOPs. The cause is the structure of the \textit{GDBlock}: each block splits its input into $m$ groups, runs a separate depthwise convolution per group, concatenates the results and applies BN, so the network executes 59 convolution layers compared with 25 in TakuNet. For models this small, latency is governed by the number of kernels and memory transfers rather than by arithmetic.
+
+\paragraph{Deployment-time reparameterization.} Since all groups of a \textit{GDBlock} are depthwise and share the kernel size $k$, the $m$ branches can be merged into a single depthwise convolution after training, in the spirit of structural reparameterization~\cite{ding2021repvgg}. A $k \times k$ kernel with dilation $d_i$ is equivalent to a $K \times K$ kernel, $K = (k-1)\,d_{\max} + 1$, that holds the trained weights on a grid with spacing $d_i$ around its centre and zeros elsewhere. The BN that follows the convolution is folded into the same kernel. For channel $j$ of group $i$, with trained kernel $W_j$, bias $b_j$ and BN statistics $\mu_j, \sigma_j^2$ and affine parameters $\gamma_j, \beta_j$, the merged kernel $\tilde{W}_j$ and bias $\tilde{b}_j$ are
+\begin{equation}
+\begin{aligned}
+    \tilde{W}_j[c_K + d_i u,\, c_K + d_i v] &= s_j\, W_j[u, v],\\
+    \tilde{b}_j &= s_j\,(b_j - \mu_j) + \beta_j,
+\end{aligned}
+\label{eq:reparam}
+\end{equation}
+where $s_j = \gamma_j / \sqrt{\sigma_j^2 + \epsilon}$, $u, v \in \{-\frac{k-1}{2}, \dots, \frac{k-1}{2}\}$, $c_K = (K+1)/2$ is the kernel centre, and all remaining entries of $\tilde{W}_j$ are zero. With $k = 3$ and $d = \{1, 2, 2, 3\}$, every \textit{GDBlock} becomes a single $7 \times 7$ depthwise convolution followed by ReLU6, which TensorRT fuses into one kernel. The outputs are identical to those of the trained model up to floating-point rounding (maximum absolute difference of $3 \cdot 10^{-5}$ in the logits), so accuracy is unchanged. The merge is not free: only 9 of the 49 taps of each $7 \times 7$ kernel are non-zero, which increases the executed operations from 30.44M to 64.94M FLOPs (2.1$\times$) and the number of stored weights from 31,204 to 82,884. The number of non-zero, learned values does not grow; it drops to 28,150 as BN is folded. All parameter and FLOP counts reported elsewhere in this paper refer to the trained model.
 
 \begin{table}[!tbp]
-\caption{Ablation study on Grouped Dilated Depthwise Convolutions and Aggregators. The model size is kept nearly constant, while employing GlimmerNet's building blocks produces a noticeable gain in accuracy}\label{tab:ablation_study}
-\setlength{\tabcolsep}{4pt}
-\begin{tabular}{@{}lcc@{}}
+\caption{TensorRT inference latency on a GeForce RTX 3090 at batch size 1 ($224 \times 224$ input): median GPU compute time per image in ms. GlimmerNet (merged) is the reparameterized model of Eq.~(\ref{eq:reparam}) with outputs identical to the trained model}\label{tab:trt_latency}
+\begin{tabular}{@{}llccc@{}}
 \toprule
-Modules used & FLOPs & F1-score \\
+ & & & \multicolumn{2}{c}{GlimmerNet} \\
+\cmidrule(l){4-5}
+Precision & CUDA graph & TakuNet & as trained & merged \\
 \midrule
-DW Conv2D (TakuNet baseline) & 4.75M & 0.928 \\
-GroupedDilatedDWConvs & 4.41M & 0.933 \\
-GroupedDilatedDWConvs + Aggregators & 4.41M & 0.936 \\
+FP32 & no  & 0.480 & 0.600 & \textbf{0.344} \\
+FP32 & yes & 0.364 & 0.458 & \textbf{0.269} \\
+FP16 & no  & 0.476 & 0.573 & \textbf{0.332} \\
+FP16 & yes & 0.346 & 0.435 & \textbf{0.247} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Despite executing 2.1$\times$ more FLOPs, the merged GlimmerNet is the fastest model in every configuration (Table~\ref{tab:trt_latency}). With FP16 and CUDA graphs it processes an image in 0.247~ms (about 4,000 frames per second), 1.40$\times$ faster than TakuNet and 1.76$\times$ faster than its trained form; without CUDA graphs the speed-up over TakuNet is 1.43$\times$. A single kernel per block replaces the split, the $m$ group convolutions, the concatenation and the BN, so the intermediate tensors no longer travel through GPU memory. At batch size 1 the GPU is far from compute-bound, so the extra multiplications by zero cost little compared with the saved kernel launches and memory transfers. For the same reason, FP16 improves latency by at most 8\%. The advantage holds while latency is bound by kernel launches and memory transfers: with batch size 16 the GPU becomes compute-bound and the merged model only matches TakuNet (0.98--1.00$\times$).
+
+\begin{table}[!tbp]
+\caption{Ablation study on Grouped Dilated Depthwise Convolutions and Aggregators. Both GlimmerNet modules improve accuracy at a small increase in model size}\label{tab:ablation_study}
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}lccc@{}}
+\toprule
+Modules used & Params & FLOPs & F1-score \\
+\midrule
+DW Conv2D (TakuNet) & 7,916 & 4.75M & 0.928 \\
+GroupedDilatedDWConvs & 9,400 & 5.91M & 0.933 \\
+\quad + Aggregators & 9,400 & 5.91M & 0.936 \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -627,13 +661,13 @@ GroupedDilatedDWConvs + Aggregators & 4.41M & 0.936 \\
 
 \subsubsection{Ablation on GroupedDilatedDWConvs and Aggregators}\label{subsubsec:ablation_modules}
 
-To quantify the contribution of the proposed modules, we conducted an ablation study on a reduced-complexity variant of GlimmerNet containing approximately 4.7M FLOPs, trained with the same optimization and augmentation setup as in the main AIDERv2~\cite{shianios2023benchmark} experiment. In this version, the grouped dilated depthwise convolutions (\textit{GroupedDilatedDWConv}) and \textit{Aggregator} modules were sequentially enabled to isolate their effects.
+To quantify the contribution of the proposed modules, we conducted an ablation study on reduced-complexity variants of GlimmerNet with 4.7--5.9M FLOPs, trained with the same optimization and augmentation setup as in the main AIDERv2~\cite{shianios2023benchmark} experiment. In this version, the grouped dilated depthwise convolutions (\textit{GroupedDilatedDWConv}) and \textit{Aggregator} modules were sequentially enabled to isolate their effects.
 
 As a baseline, all \textit{GroupedDilatedDWConvs} and \textit{Aggregators} were replaced by standard depthwise Conv2D operators similar to those employed in TakuNet. The configuration of [1, 1, 1, 1] blocks and widths [8, 16, 24, 120] achieved an F1-score of 0.928 on the AIDERv2~\cite{shianios2023benchmark} test set.
-Replacing these depthwise convolutions with \textit{GroupedDilatedDWConvs} of channel widths [8, 16, 24, 160] and dilation patterns
+Replacing these depthwise convolutions with \textit{GroupedDilatedDWConvs} in [4, 4, 4, 1] blocks of channel widths [8, 12, 24, 120] and dilation patterns
 [[1, 1, 2, 3], [1, 1, 2, 3], [1, 2, 2, 3], [1, 2, 2, 3]] increased the test F1-score to 0.933, indicating that the multi-scale receptive-field grouping improves discriminative representation.
 When the \textit{Aggregator} modules were additionally inserted for cross-group channel recombination, the performance further improved to 0.936, confirming that the \textit{Aggregator} complements the \textit{GroupedDilatedDWConv} features by enhancing cross-scale information exchange.
-The results in Table~\ref{tab:ablation_study} demonstrate that both modules independently contribute to accuracy improvements while maintaining the same computational budget.
+The results in Table~\ref{tab:ablation_study} demonstrate that both modules contribute to accuracy improvements. The grouped dilated variants require 1.2$\times$ the FLOPs of the baseline (5.91M vs.\ 4.75M), whereas the \textit{Aggregator} adds no FLOPs, since its feature map recombination is a pure channel permutation.
 
 \begin{table}[!tbp]
 \caption{Reduction of the number of \textit{GDBlocks} per \textit{Stage}. The F1-score is calculated on the validation set}\label{tab:stage_size_study}
@@ -641,10 +675,10 @@ The results in Table~\ref{tab:ablation_study} demonstrate that both modules inde
 \toprule
 GDBlocks & Parameters & FLOPs & F1-score \\
 \midrule
-\textbf{(4, 4, 4, 1)} & \textbf{31,204} & \textbf{22.26M} & \textbf{0.956} \\
-(4, 3, 2, 1) & 26,404 & 22.01M & 0.954 \\
-(4, 2, 2, 1) & 25,444 & 21.89M & 0.949 \\
-(1, 1, 1, 1) & 21,124 & 20.92M & 0.944 \\
+\textbf{(4, 4, 4, 1)} & \textbf{31,204} & \textbf{30.44M} & \textbf{0.956} \\
+(4, 3, 2, 1) & 26,404 & 29.06M & 0.954 \\
+(4, 2, 2, 1) & 25,444 & 28.37M & 0.949 \\
+(1, 1, 1, 1) & 21,124 & 23.04M & 0.944 \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -708,15 +742,15 @@ Convolutional Blocks with an innovative feature map recombination strategy
 prior to pointwise aggregation. This mechanism enhances cross-channel
 representation alignment and contributes significantly to the model's efficiency.
 Our design achieves substantial reductions in model size, notably 16.66\%
-fewer parameters and 29\% fewer FLOPs compared to recent state-of-the-art architectures,
+fewer parameters than recent state-of-the-art architectures at an approximately matched FLOP count,
 while still attaining the highest F1-score (0.966) among evaluated models on the
-AIDERv2~\cite{shianios2023benchmark} dataset.
+AIDERv2~\cite{shianios2023benchmark} dataset. A lossless reparameterization that merges the grouped dilated branches into a single depthwise kernel makes GlimmerNet 1.4$\times$ faster than TakuNet under TensorRT, reaching 0.25~ms per image at batch size~1.
 
 \subsection{Future work}\label{subsec:future}
 
 While GlimmerNet demonstrates strong performance for single-sensor RGB aerial imagery, several extensions are anticipated to further improve robustness and deployment readiness in real-world UAV missions. A natural next direction is to extend the architecture toward multi-sensor fusion, incorporating thermal, near-infrared (NIR), or synthetic aperture radar (SAR) modalities alongside RGB. The \textit{GroupedDilatedDWConv} formulation is inherently compatible with modality-partitioned feature extraction, where each sensor can be assigned its own grouped dilation pathway and later merged using a cross-modal \textit{Aggregator}. This enables scene understanding even under degraded visibility (nighttime, smoke, fog), where RGB input alone is insufficient.
 
-A second direction focuses on hardware-efficient deployment. Future work includes quantization-aware training, structured pruning of redundant dilation groups, and mixed-precision execution optimized for Jetson-class UAV boards. Benchmarking inference on embedded platforms will allow us to evaluate energy consumption and operational endurance, critical factors for real-time aerial monitoring.
+A second direction focuses on hardware-efficient deployment. Future work includes quantization-aware training, structured pruning of redundant dilation groups, and mixed-precision execution optimized for Jetson-class UAV boards. Extending the latency evaluation of Sect.~\ref{subsec:latency} to embedded platforms will allow us to evaluate energy consumption and operational endurance, critical factors for real-time aerial monitoring.
 
 A current limitation is that deep learning frameworks do not natively support \textbf{heterogeneous dilation configurations inside grouped depthwise convolutions}. As a result, the proposed \textit{GroupedDilatedDWConv} block is implemented in Python/PyTorch rather than as a low-level CUDA/C++ kernel. The absence of a highly optimized backend restricts real-time inference evaluation, and therefore latency benchmarking and kernel-level optimization remain a key focus of future work. An efficient implementation will allow frames-per-second (FPS)-level UAV testing, enabling fair runtime comparisons against other lightweight architectures.
 
