@@ -564,13 +564,6 @@ To quantify the contribution of data augmentations, we trained a baseline model 
 
 In addition to the overall evaluation, we conducted a per-class performance analysis to better understand model behavior across different event types, reporting precision, recall, F1-score and the area under the receiver operating characteristic curve (AUC) (Table~\ref{tab:per_class_metrics}). The results reveal that the Earthquakes class consistently shows weaker performance across all metrics compared to Flood, Fire, and Normal images. This indicates that earthquake-related patterns are more challenging for the model to learn, likely due to higher intra-class variability or less distinctive visual cues. Consequently, future work should focus on a deeper examination of the Earthquakes class, its visual characteristics, data diversity, and potential ambiguities.
 
-\begin{figure}[!tbp]
-\centering
-\includegraphics[width=\columnwidth]{Fig4.png}% 2000 px wide: ~600 dpi at column width
-\caption{Class activation maps of the last \textit{Stage}'s \textit{Aggregator} for image samples of the Fire class.
-Blue represents the lowest and red represents the highest values. Input images from the AIDERv2 dataset~\cite{aiderv2_dataset} (CC BY 4.0)}\label{fig:grad_cam}
-\end{figure}
-
 \subsubsection{Performance on the AIDER dataset}\label{subsubsec:aider}
 
 To ensure a fair comparison with previous UAV-oriented methods, we also evaluate GlimmerNet on the original AIDER~\cite{kyrkou2019deep} dataset. Results are presented in Table~\ref{tab:AIDER_results}. The training setup is identical to the main experiment. The number of blocks per stage is [4, 4, 3, 1] and the input resolution is $240 \times 240$.
@@ -643,6 +636,13 @@ GroupedDilatedDWConvs & 9,400 & 5.91M & 0.933 \\
 \bottomrule
 \end{tabular}
 \end{table}
+
+\begin{figure}[!tbp]
+\centering
+\includegraphics[width=\columnwidth]{Fig4.png}% 2000 px wide: ~600 dpi at column width
+\caption{Class activation maps of the last \textit{Stage}'s \textit{Aggregator} for image samples of the Fire class.
+Blue represents the lowest and red represents the highest values. Input images from the AIDERv2 dataset~\cite{aiderv2_dataset} (CC BY 4.0)}\label{fig:grad_cam}
+\end{figure}
 
 \subsection{Ablation studies}\label{subsec:ablation}
 
