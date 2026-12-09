@@ -292,10 +292,11 @@ However, to enhance architectural efficiency, we do not use uniform kernels acro
 Instead, each group uses a \emph{different dilation rate}, allowing a single
 convolutional pass to capture features at multiple receptive field scales.
 As illustrated in Fig.~\ref{fig:gdd-block}, we dedicate $c$ feature maps to each of
-$m$ groups. Each group is processed with a convolutional filter with the same kernel size
+$m$ groups. Each group is processed with convolutional filters with the same kernel size
 $k$, but a distinctive dilation rate $d$. Moreover, in contrast to the dense convolutions commonly used in grouped setups, we employ
 \emph{depthwise convolutions} within each of the $m$ groups, resulting in significant parameter
 savings.
+Specifically, within each group, each of the $c$ feature maps is convolved independently by its own $k \times k$ kernel (with a bias term) that operates on that feature map alone, while all $c$ kernels in the same group share the group's dilation rate $d$, yielding $(k \times k + 1) \times c \times m$ learnable parameters in total.
 This design is inspired by the MixConv~\cite{Tan2019MixConvMD} approach, which varies kernel sizes across depthwise
 convolution groups. However, rather than increasing kernel sizes, which would raise the number of parameters, we vary the dilation rate. Dilation changes the spatial sampling pattern without
 increasing the number of parameters, enabling a broader and more diverse receptive field
@@ -324,7 +325,7 @@ specific dilation rate from the GDBlocks. Formally, the GDBlocks' output feature
 $Y_i \in \mathbb{R}^{h \times w}$ is moved to the index $\ell$ defined as:
 \begin{equation}
     \ell =
-    \underbrace{\left((i \bmod c)-1\right) m}_{\text{whole output groups offset value}}
+    \underbrace{\left((i-1) \bmod c\right) \cdot m}_{\text{whole output group's offset value}}
     \;+\;
     \underbrace{\left\lceil {i/c} \right\rceil}_{\text{index in group}}
     \label{eq:recomb_out_index}
