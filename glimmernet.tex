@@ -296,7 +296,7 @@ $m$ groups. Each group is processed with convolutional filters with the same ker
 $k$, but a distinctive dilation rate $d$. Moreover, in contrast to the dense convolutions commonly used in grouped setups, we employ
 \emph{depthwise convolutions} within each of the $m$ groups, resulting in significant parameter
 savings.
-Specifically, within each group, each of the $c$ feature maps is convolved independently by its own $k \times k$ kernel (with a bias term) that operates on that feature map alone, while all $c$ kernels in the same group share the group's dilation rate $d$, yielding $(k \times k + 1) \times c \times m$ learnable parameters in total.
+Specifically, within each group, each of the $c$ feature maps is convolved independently by its own $k \times k$ kernel (with a bias term) that operates on that feature map alone, while all $c$ kernels in the same group share the group's dilation rate $d$, yielding $(k \times k + 1) \times c \times m$ learnable parameters per GroupedDilatedDWConv layer.
 This design is inspired by the MixConv~\cite{Tan2019MixConvMD} approach, which varies kernel sizes across depthwise
 convolution groups. However, rather than increasing kernel sizes, which would raise the number of parameters, we vary the dilation rate. Dilation changes the spatial sampling pattern without
 increasing the number of parameters, enabling a broader and more diverse receptive field
@@ -366,10 +366,10 @@ To ensure the GDBlock remains computationally efficient for real-time UAV deploy
     Larger $m$ increases receptive field diversity but reduces cross-channel interaction. Consequently, we selected $m=4$ as an optimal compromise for the specific application of emergency response.
 
     \item \emph{Dilation schedule $\{d_1, \dots, d_m\}$.}
-    Dilation increases the receptive field without adding parameters or FLOPs, enabling multi-scale perception at constant cost. We assign increasing dilation across groups, $d=\{1,2,2,3\}$, ensuring each block captures short-, medium- and long-range context in a single pass. A kernel of size 3 with dilation 3 covers a spatial range of $7\times7$. Since the final Stage's input is spatially downsampled to $7\times7$, we limited the maximal value for dilation to 3. The ablation in Subsection~\ref{subsubsec:ablation_modules} confirms that dilated grouping improves F1 from 0.928 to 0.933 even without the Aggregator.
+    Dilation increases the receptive field without adding parameters or FLOPs, enabling multi-scale perception at constant cost. We assign increasing dilation across groups, $d=\{1,2,2,3\}$, ensuring each block captures short-, medium- and long-range context in a single pass. A kernel of size 3 with dilation 3 covers a spatial range of $7\times7$. Since the final Stage's input is spatially downsampled to $7\times7$, we limited the maximal value for dilation to 3. The ablation in Sect.~\ref{subsubsec:ablation_modules} confirms that dilated grouping improves F1 from 0.928 to 0.933 even without the Aggregator.
 
     \item \emph{Depth vs.\ stage width strategy.}
-    Instead of stacking many depthwise layers (as in TakuNet~\cite{Rossi2025TakuNetAE}), GDBlocks reduce per-stage depth while expanding receptive field coverage, improving accuracy and reducing the number of parameters while keeping the FLOP count on par with TakuNet. The ablation in Subsection~\ref{subsubsec:num_gdblocks} shows that reducing depth only minimally impacts accuracy, enabling structural efficiency scaling.
+    Instead of stacking many depthwise layers (as in TakuNet~\cite{Rossi2025TakuNetAE}), GDBlocks reduce per-stage depth while expanding receptive field coverage, improving accuracy and reducing the number of parameters while keeping the FLOP count on par with TakuNet. The ablation in Sect.~\ref{subsubsec:num_gdblocks} shows that reducing depth only minimally impacts accuracy, enabling structural efficiency scaling.
 \end{itemize}
 
 \subsection{Downsampler}\label{subsec:downsampler}
@@ -386,7 +386,7 @@ the output of the Stages for the final class probability prediction, and are ins
 
 The Refiner consists of a simple $3 \times 3$ depthwise convolution
 followed by Batch Normalization, serving to refine the extracted features.
-The Heads block then applies Global Average Pooling, reducing the spatial
+The Head block then applies Global Average Pooling, reducing the spatial
 dimensions to a single value per channel. Finally, the resulting embedding vector
 is passed through a fully connected layer that maps it to the desired number of output
 classes.
@@ -730,7 +730,7 @@ A current limitation is that deep learning frameworks do not natively support \e
 \item \textbf{Competing interests:} The authors have no competing interests to declare that are relevant to the content of this article.
 \item \textbf{Ethics approval and consent to participate:} Not applicable.
 \item \textbf{Consent for publication:} Not applicable.
-\item \textbf{Data availability:} The datasets analyzed in this study are publicly available under the CC BY 4.0 licence: AIDER~\cite{kyrkou2019deep} at \url{https://doi.org/10.5281/zenodo.3888300}~\cite{aider_dataset} and AIDERv2~\cite{shianios2023benchmark} at \url{https://doi.org/10.5281/zenodo.10891054}~\cite{aiderv2_dataset}. No new data were generated.
+\item \textbf{Data availability:} The datasets analyzed in this study are publicly available under the CC BY 4.0 license: AIDER~\cite{kyrkou2019deep} at \url{https://doi.org/10.5281/zenodo.3888300}~\cite{aider_dataset} and AIDERv2~\cite{shianios2023benchmark} at \url{https://doi.org/10.5281/zenodo.10891054}~\cite{aiderv2_dataset}. No new data were generated.
 \item \textbf{Materials availability:} Not applicable.
 \item \textbf{Code availability:} The source code of GlimmerNet is publicly available at \url{https://github.com/djordjened92/gdd-cnn}.
 \item \textbf{Author contributions:} {\DJ}.N.: conceptualization, methodology, software, experiments, writing -- original draft. P.T.: supervision, methodology, writing -- review and editing.
